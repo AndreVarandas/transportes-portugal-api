@@ -2,6 +2,8 @@ services:
   api:
     build: .
     init: true
+    environment:
+      TRANSIT_API_ALLOW_ANONYMOUS: "true"
     ports:
       - "127.0.0.1:${API_PORT:-3000}:3000"
     volumes:
