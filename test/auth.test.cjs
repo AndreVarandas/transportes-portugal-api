@@ -37,4 +37,6 @@ test("requires a valid bearer token on both v2 routers", async (t) => {
     );
   }
   assert.equal((await app.request("/health")).status, 200);
+  const spec = await (await app.request("/openapi.json")).json();
+  assert.deepEqual(spec.security, [{ bearerAuth: [] }]);
 });

@@ -5,10 +5,22 @@ import { openapi } from "./openapi";
 
 const assets = dirname(require.resolve("swagger-ui-dist/package.json"));
 
-export function createDocs() {
+export function createDocs(requireToken = false) {
   const app = new Hono();
   app.get("/", (c) => c.redirect("/docs"));
-  app.get("/openapi.json", (c) => c.json(openapi));
+  const spec = requireToken
+    ? {
+        ...openapi,
+        security: [{ bearerAuth: [] }],
+        components: {
+          ...openapi.components,
+          securitySchemes: {
+            bearerAuth: { type: "http", scheme: "bearer" },
+          },
+        },
+      }
+    : openapi;
+  app.get("/openapi.json", (c) => c.json(spec));
   app.get("/docs", (c) =>
     c.html(`<!doctype html>
 <html lang="en">

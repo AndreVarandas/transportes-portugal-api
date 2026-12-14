@@ -7,7 +7,7 @@ import { createV2 } from "./v2";
 
 export function createApp(db: DatabaseSync, tokenDigest?: Buffer) {
   const app = new Hono();
-  app.route("/", createDocs());
+  app.route("/", createDocs(tokenDigest !== undefined));
   if (tokenDigest) {
     app.use("/api/v2/*", async (c, next) => {
       const match = /^Bearer ([A-Za-z0-9_-]{43})$/i.exec(
