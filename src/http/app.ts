@@ -1,6 +1,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { Hono } from "hono";
 import type { DatabaseSync } from "node:sqlite";
+import { createLiveFleet } from "./live-fleet";
 import { createDocs } from "./docs";
 import { createV2 } from "./v2";
 
@@ -23,6 +24,7 @@ export function createApp(db: DatabaseSync, tokenDigest?: Buffer) {
       return c.json({ error: "Unauthorized" }, 401);
     });
   }
+  app.route("/api/v2", createLiveFleet(db));
   app.route("/api/v2", createV2(db));
   app.get("/health", (c) => c.json({ status: "ok" }));
   return app;

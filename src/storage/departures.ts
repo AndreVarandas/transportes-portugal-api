@@ -43,7 +43,9 @@ export function queryDepartures(
   from: Temporal.Instant,
   minutes: number,
   limit: number,
+  routeId?: string,
 ) {
+  const routeFilter = routeId ? "AND trip.route_id = ?" : "";
   const rows = db
     .prepare(
       `
@@ -66,17 +68,20 @@ export function queryDepartures(
          AND exception.service_id = trip.service_id) AS exceptions,
       (SELECT json_group_array(json(frequency.record)) FROM frequencies AS frequency
        WHERE frequency.feed_key = trip.feed_key AND frequency.trip_id = trip.trip_id) AS frequencies
-    FROM stop_times AS item
+    -- Always drive from the stop's rows. Without this hint, adding a
+    -- route filter makes SQLite scan every stop_time in the feed.
+    FROM stop_times AS item INDEXED BY stop_times_by_stop
     JOIN trips AS trip USING (feed_key, trip_id)
     JOIN routes AS route ON route.feed_key = trip.feed_key AND route.route_id = trip.route_id
     JOIN agencies AS agency ON agency.feed_key = route.feed_key AND agency.agency_id = route.agency_id
     LEFT JOIN calendars AS calendar ON calendar.feed_key = trip.feed_key AND calendar.service_id = trip.service_id
     WHERE item.feed_key = ? AND item.stop_id = ?
       AND item.record ->> '$.pickup_type' IS NOT 1
+      ${routeFilter}
     ORDER BY trip.trip_id, item.stop_sequence
   `,
     )
-    .iterate(feedKey, stopId);
+    .iterate(feedKey, stopId, ...(routeId ? [routeId] : []));
 
   const startMs = from.epochMilliseconds;
   const endMs = startMs + minutes * 60_000;
